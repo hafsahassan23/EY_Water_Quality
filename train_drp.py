@@ -36,7 +36,7 @@ FEATURES = [col for col in train.columns if col not in drop_cols]
 # KU DAR LAT & LON (important!)
 FEATURES = FEATURES + ["Latitude", "Longitude"]
 
-FEATURES = [col for col in train.columns if col not in drop_cols]
+
 
 X = train[FEATURES].fillna(train[FEATURES].median())
 y = train["DRP_log"]
