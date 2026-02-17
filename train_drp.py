@@ -15,20 +15,33 @@ tc = pd.read_csv("data/terraclimate_features_training.csv")
 train = wq.merge(ls, on=["Latitude", "Longitude", "Sample Date"])
 train = train.merge(tc, on=["Latitude", "Longitude", "Sample Date"])
 
+# Feature engineering
 train = create_features(train)
 
-# Target (log transform)
+# Target log transform
 train["DRP_log"] = np.log1p(train["Dissolved Reactive Phosphorus"])
 
-FEATURES = [col for col in train.columns if col not in [
+# Features
+drop_cols = [
     "Dissolved Reactive Phosphorus",
+    "Total Alkalinity",
+    "Electrical Conductance",
     "DRP_log",
     "Sample Date"
-]]
+]
+
+
+FEATURES = [col for col in train.columns if col not in drop_cols]
+
+# KU DAR LAT & LON (important!)
+FEATURES = FEATURES + ["Latitude", "Longitude"]
+
+FEATURES = [col for col in train.columns if col not in drop_cols]
 
 X = train[FEATURES].fillna(train[FEATURES].median())
 y = train["DRP_log"]
 
+# Group by location
 groups = train["Latitude"].round(2).astype(str) + "_" + train["Longitude"].round(2).astype(str)
 
 gkf = GroupKFold(n_splits=5)
@@ -46,6 +59,7 @@ for tr_idx, val_idx in gkf.split(X, y, groups):
     preds = np.expm1(model.predict(X_val))
     true = np.expm1(y_val)
 
-    scores.append(r2_score(true, preds))
+    score = r2_score(true, preds)
+    scores.append(score)
 
 print("DRP Group CV R2:", np.mean(scores))
